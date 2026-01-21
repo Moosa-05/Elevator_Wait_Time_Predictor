@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Elevator Wait Time Graph</title>
+
+  <!-- Chart.js and datalabels plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+  <style>
+    /* Background and layout */
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa;
+      overflow-x: hidden;
+      position: relative;
+      height: 100vh;
+      color: #333;
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+      color: #007acc;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+      position: relative;
+      z-index: 10;
+    }
+
+    #waitTimeChart {
+      max-width: 900px;
+      margin: 0 auto 30px auto;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      padding: 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    button.back-btn {
+      margin-bottom: 20px;
+      padding: 8px 16px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 5px;
+      border: none;
+      background-color: #007acc;
+      color: white;
+      transition: background-color 0.3s ease;
+      position: relative;
+      z-index: 10;
+    }
+    button.back-btn:hover {
+      background-color: #005fa3;
+    }
+
+    /* Falling symbols container */
+    #fallingSymbols {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+      background: #f5f7fa;
+    }
+
+    .symbol {
+      position: absolute;
+      top: -40px;
+      font-size: 18px;
+      font-weight: bold;
+      color: rgba(0, 122, 204, 0.15);
+      user-select: none;
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      opacity: 0.6;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-40px);
+        opacity: 0.6;
+      }
+      100% {
+        transform: translateY(110vh);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h2>Elevator Wait Time Predictions</h2>
+
+  <button class="back-btn" onclick="window.location.href='index.html'">
+    ← Back to Prediction Page
+  </button>
+
+  <canvas id="waitTimeChart" width="900" height="450"></canvas>
+
+  <!-- Falling math symbols container -->
+  <div id="fallingSymbols"></div>
+
+  <script>
+    // === Your Original JS Logic (unchanged) ===
+
+    let chart = null;
+
+    function loadPredictions() {
+      const saved = localStorage.getItem("predictions");
+      if (!saved) return [];
+
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return [];
+      }
+    }
+
+    function buildGraph() {
+      const predictions = loadPredictions();
+
+      if (predictions.length === 0) {
+        alert("No predictions found! Please make predictions on the main page first.");
+        return;
+      }
+
+      // Separate predictions by direction
+      const upPredictions = predictions.filter(p => p.direction === "Up");
+      const downPredictions = predictions.filter(p => p.direction === "Down");
+
+      // Get unique floors and sort
+      const floorsSet = new Set(predictions.map(p => p.floor));
+      const floors = Array.from(floorsSet).sort((a,b) => a - b);
+
+      // Map floors to predicted values for Up and Down, fill missing with null to show gaps
+      const upValues = floors.map(floor => {
+        const pred = upPredictions.find(p => p.floor === floor);
+        return pred ? parseFloat(pred.predictedTime) : null;
+      });
+
+      const downValues = floors.map(floor => {
+        const pred = downPredictions.find(p => p.floor === floor);
+        return pred ? parseFloat(pred.predictedTime) : null;
+      });
+
+      const labels = floors.map(f => `Floor ${f}`);
+
+      const ctx = document.getElementById("waitTimeChart").getContext("2d");
+
+      if (!chart) {
+        chart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Up Direction",
+                data: upValues,
+                borderColor: "#007acc",
+                backgroundColor: "rgba(0, 122, 204, 0.15)",
+                borderWidth: 4,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 7,
+                pointHoverRadius: 9,
+                pointBackgroundColor: "#004a99",
+                pointHoverBackgroundColor: "#001f4d",
+                pointBorderColor: "#fff",
+                pointHoverBorderColor: "#fff"
+              },
+              {
+                label: "Down Direction",
+                data: downValues,
+                borderColor: "#d9534f",
+                backgroundColor: "rgba(217, 83, 79, 0.15)",
+                borderWidth: 4,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 7,
+                pointHoverRadius: 9,
+                pointBackgroundColor: "#a94442",
+                pointHoverBackgroundColor: "#761c19",
+                pointBorderColor: "#fff",
+                pointHoverBorderColor: "#fff"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: {
+              mode: 'nearest',
+              intersect: false,
+            },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+                labels: {
+                  font: { size: 16, weight: 'bold' },
+                  color: '#007acc'
+                }
+              },
+              tooltip: {
+                enabled: true,
+                backgroundColor: '#007acc',
+                titleFont: { size: 16, weight: 'bold' },
+                bodyFont: { size: 14 },
+                padding: 10,
+                cornerRadius: 6,
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} seconds`
+                }
+              },
+              datalabels: {
+                display: true,
+                color: "#004a99",
+                font: { weight: 'bold', size: 14 },
+                formatter: val => val ? val.toFixed(2) : '',
+                anchor: 'end',
+                align: 'top',
+                offset: 4
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Wait Time (seconds)',
+                  color: '#007acc',
+                  font: { size: 14, weight: 'bold' }
+                },
+                grid: {
+                  color: 'rgba(0, 122, 204, 0.1)',
+                  borderColor: '#007acc',
+                  borderWidth: 2,
+                  drawBorder: true,
+                },
+                ticks: {
+                  color: '#004a99',
+                  font: { size: 14 }
+                }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: 'Floor Number',
+                  color: '#007acc',
+                  font: { size: 14, weight: 'bold' }
+                },
+                grid: { display: false },
+                ticks: {
+                  color: '#004a99',
+                  font: { size: 14 }
+                }
+              }
+            }
+          },
+          plugins: [ChartDataLabels]
+        });
+      } else {
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = upValues;
+        chart.data.datasets[1].data = downValues;
+        chart.update();
+      }
+    }
+
+    buildGraph();
+
+    // Optional: update every 20 seconds
+    setInterval(buildGraph, 20000);
+
+    // === Falling Math Symbols Animation ===
+
+    const symbols = ['+', '-', '×', '÷', '=', '±', '√', '∑', '∏', '∞', 'π', '∫', '∆', '∂', '∈', '∉', '≤', '≥', '≠', '∝', '∞', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const container = document.getElementById('fallingSymbols');
+    const symbolCount = 40;
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function createSymbol() {
+      const span = document.createElement('span');
+      span.classList.add('symbol');
+      span.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      span.style.left = random(0, window.innerWidth) + 'px';
+      span.style.fontSize = random(14, 28) + 'px';
+      span.style.animationDuration = random(6, 15) + 's';
+      span.style.opacity = random(0.1, 0.4);
+      container.appendChild(span);
+
+      // Remove symbol after animation to keep DOM clean
+      setTimeout(() => {
+        container.removeChild(span);
+      }, parseFloat(span.style.animationDuration) * 1000);
+    }
+
+    // Create symbols continuously
+    setInterval(createSymbol, 300);
+
+    // Create initial batch so screen is not empty
+    for(let i = 0; i < symbolCount; i++) {
+      setTimeout(createSymbol, i * 200);
+    }
+
+  </script>
+</body>
+</html>

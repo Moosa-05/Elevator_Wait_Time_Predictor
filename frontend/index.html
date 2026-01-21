@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Elevator Wait Time Predictor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Canvas for falling math symbols animation -->
+    <canvas id="backgroundCanvas"></canvas>
+
+    <div class="container">
+        <h1>Elevator Wait Time Predictor</h1>
+
+        <label>Floor</label>
+        <input type="number" id="floor" value="5">
+
+        <label>Direction</label>
+        <select id="direction">
+            <option value="Up">Up</option>
+            <option value="Down">Down</option>
+        </select>
+
+        <label>People</label>
+        <input type="number" id="people" value="3">
+
+        <label>Peak Hour</label>
+        <select id="peak">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+        </select>
+
+        <label>Load %</label>
+        <input type="number" id="load" value="40">
+
+        <button onclick="getPrediction()">Predict</button>
+
+        <div id="result" class="result-box">Result will appear here</div>
+
+        <a href="/graph">
+            <button style="margin-top:20px;">View Live Dashboard</button>
+        </a>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="backgroundAnimation.js"></script> <!-- New animation JS -->
+</body>
+</html>
